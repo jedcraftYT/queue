@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AcquX Queue™ v3.1 - Staff Portal</title>
+    <meta name="theme-color" content="#3b82f6">
+    <link rel="stylesheet" href="css/tailwind.css">
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="js/main.js"></script>
+    <script src="js/hooks.js"></script>
+</head>
+<body class="bg-gray-50" x-data="staffPortal" x-init="init()">
+    <!-- Header -->
+    <header class="bg-white shadow-sm">
+        <div class="max-w-4xl mx-auto px-4 py-6">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <img src="assets/logo.svg" alt="Logo" class="w-10 h-10">
+                    <div>
+                        <h1 class="text-2xl font-bold" x-text="Alpine.store('acqux').data.business.name || 'AcquX Queue™'"></h1>
+                        <p class="text-gray-600">Staff Portal</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span class="text-sm text-gray-600">Welcome,</span>
+                    <span class="font-medium" x-text="selectedStaff?.name || 'Select Staff'"></span>
+                    <a href="index.html" class="text-blue-600 hover:text-blue-800">Logout</a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="max-w-4xl mx-auto px-4 py-8">
+        <!-- Staff Selection (if not selected) -->
+        <div x-show="!selectedStaff" class="bg-white rounded-2xl shadow-lg p-8 mb-8 card-glow">
+            <h2 class="text-xl font-semibold mb-6 text-center">Select Your Name</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <template x-for="staff in currentBusiness.staff" :key="staff.id">
+                    <button
+                        @click="selectStaff(staff)"
+                        class="p-4 border-2 border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition-all duration-200 text-left card-hover"
+                    >
+                        <h3 class="font-medium" x-text="staff.name"></h3>
+                        <p class="text-sm text-gray-600" x-text="`Services: ${staff.services.length}`"></p>
+                    </button>
+                </template>
+            </div>
+            <div x-show="currentBusiness.staff.length === 0" class="text-center py-8 text-gray-500">
+                No staff members configured yet. Please contact your administrator.
+            </div>
+        </div>
+
+        <!-- Staff Dashboard (when staff selected) -->
+        <div x-show="selectedStaff" class="space-y-8">
+            <!-- Today's Schedule -->
+            <div class="bg-white rounded-2xl shadow-lg p-6">
+                <h2 class="text-xl font-semibold mb-6">Today's Schedule</h2>
+                <div class="space-y-4">
+                    <template x-for="booking in todaysBookings" :key="booking.id">
+                        <div class="flex items-center justify-between p-4 border rounded-lg">
+                            <div class="flex items-center space-x-4">
+                                <div class="w-3 h-3 rounded-full" :class="getStatusColor(booking.status)"></div>
+                                <div>
+                                    <h3 class="font-medium" x-text="booking.customerName"></h3>
+                                    <p class="text-sm text-gray-600" x-text="getServiceName(booking.serviceId)"></p>
+                                    <p class="text-sm text-gray-500" x-text="formatTime(getSlot(booking.slotId)?.start)"></p>
+                                </div>
+                            </div>
+                            <div class="flex items-center space-x-4">
+                                <span :class="getStatusBadge(booking.status)" class="px-3 py-1 rounded-full text-xs font-medium" x-text="booking.status"></span>
+                                <div class="flex space-x-2">
+                                    <button
+                                        x-show="booking.status === 'confirmed'"
+                                        @click="markServed(booking.id)"
+                                        class="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded text-sm"
+                                    >
+                                        Served
+                                    </button>
+                                    <button
+                                        x-show="booking.status === 'confirmed'"
+                                        @click="markNoShow(booking.id)"
+                                        class="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded text-sm"
+                                    >
+                                        No Show
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                    <div x-show="todaysBookings.length === 0" class="text-center py-8 text-gray-500">
+                        No bookings scheduled for today.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Upcoming Bookings -->
+            <div class="bg-white rounded-2xl shadow-lg p-6">
+                <h2 class="text-xl font-semibold mb-6">Upcoming Bookings</h2>
+                <div class="space-y-4">
+                    <template x-for="booking in upcomingBookings.slice(0, 5)" :key="booking.id">
+                        <div class="flex items-center justify-between p-4 border rounded-lg">
+                            <div>
+                                <h3 class="font-medium" x-text="booking.customerName"></h3>
+                                <p class="text-sm text-gray-600" x-text="getServiceName(booking.serviceId)"></p>
+                                <p class="text-sm text-gray-500" x-text="`${formatDate(getSlot(booking.slotId)?.day)} at ${formatTime(getSlot(booking.slotId)?.start)}`"></p>
+                            </div>
+                            <span :class="getStatusBadge(booking.status)" class="px-3 py-1 rounded-full text-xs font-medium" x-text="booking.status"></span>
+                        </div>
+                    </template>
+                    <div x-show="upcomingBookings.length === 0" class="text-center py-8 text-gray-500">
+                        No upcoming bookings.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Stats -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-white rounded-2xl shadow-lg p-6 text-center">
+                    <div class="text-3xl font-bold text-blue-600" x-text="stats.today"></div>
+                    <div class="text-gray-600">Today's Bookings</div>
+                </div>
+                <div class="bg-white rounded-2xl shadow-lg p-6 text-center">
+                    <div class="text-3xl font-bold text-green-600" x-text="stats.served"></div>
+                    <div class="text-gray-600">Served Today</div>
+                </div>
+                <div class="bg-white rounded-2xl shadow-lg p-6 text-center">
+                    <div class="text-3xl font-bold text-yellow-600" x-text="stats.upcoming"></div>
+                    <div class="text-gray-600">Upcoming</div>
+                </div>
+            </div>
+
+            <!-- Services I Provide -->
+            <div class="bg-white rounded-2xl shadow-lg p-6">
+                <h2 class="text-xl font-semibold mb-6">My Services</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <template x-for="serviceId in selectedStaff.services" :key="serviceId">
+                        <div class="p-4 border rounded-lg">
+                            <h3 class="font-medium" x-text="getServiceName(serviceId)"></h3>
+                            <p class="text-sm text-gray-600" x-text="getServiceDetails(serviceId)"></p>
+                        </div>
+                    </template>
+                </div>
+                <div x-show="selectedStaff.services.length === 0" class="text-center py-8 text-gray-500">
+                    No services assigned yet.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function staffPortal() {
+            return {
+                selectedStaff: null,
+                todaysBookings: [],
+                upcomingBookings: [],
+                stats: { today: 0, served: 0, upcoming: 0 },
+                currentBusiness: null,
+
+                init() {
+                    // Check authentication
+                    if (!Alpine.store('acqux').checkSession() || !Alpine.store('acqux').isStaff()) {
+                        window.location.href = 'login.html';
+                        return;
+                    }
+
+                    this.currentBusiness = Alpine.store('acqux').getCurrentBusiness();
+                    if (!this.currentBusiness) {
+                        window.location.href = 'index.html';
+                        return;
+                    }
+
+                    // Check if staff was previously selected
+                    const storedStaffId = localStorage.getItem('acqux_selected_staff');
+                    if (storedStaffId) {
+                        const staff = this.currentBusiness.staff.find(s => s.id === storedStaffId);
+                        if (staff) {
+                            this.selectStaff(staff);
+                        }
+                    }
+                },
+
+                selectStaff(staff) {
+                    this.selectedStaff = staff;
+                    Alpine.store('acqux').user = staff.id;
+                    localStorage.setItem('acqux_selected_staff', staff.id);
+                    this.updateBookings();
+                    this.updateStats();
+                },
+
+                updateBookings() {
+                    if (!this.selectedStaff) return;
+
+                    const today = new Date().toDateString();
+                    const allBookings = Alpine.store('acqux').data.bookings.filter(b => b.staffId === this.selectedStaff.id);
+
+                    this.todaysBookings = allBookings.filter(booking => {
+                        const slot = this.getSlot(booking.slotId);
+                        return slot && new Date(slot.day).toDateString() === today;
+                    });
+
+                    this.upcomingBookings = allBookings.filter(booking => {
+                        const slot = this.getSlot(booking.slotId);
+                        return slot && new Date(slot.day) > new Date();
+                    }).sort((a, b) => {
+                        const slotA = this.getSlot(a.slotId);
+                        const slotB = this.getSlot(b.slotId);
+                        return new Date(slotA.day) - new Date(slotB.day);
+                    });
+                },
+
+                updateStats() {
+                    if (!this.selectedStaff) return;
+
+                    const today = new Date().toDateString();
+                    const allBookings = Alpine.store('acqux').data.bookings.filter(b => b.staffId === this.selectedStaff.id);
+
+                    this.stats.today = allBookings.filter(booking => {
+                        const slot = this.getSlot(booking.slotId);
+                        return slot && new Date(slot.day).toDateString() === today;
+                    }).length;
+
+                    this.stats.served = allBookings.filter(booking => {
+                        const slot = this.getSlot(booking.slotId);
+                        return slot && new Date(slot.day).toDateString() === today && booking.status === 'served';
+                    }).length;
+
+                    this.stats.upcoming = allBookings.filter(booking => {
+                        const slot = this.getSlot(booking.slotId);
+                        return slot && new Date(slot.day) > new Date();
+                    }).length;
+                },
+
+                markServed(bookingId) {
+                    Alpine.store('acqux').updateBookingStatus(bookingId, 'served');
+                    this.updateBookings();
+                    this.updateStats();
+                    showToast('Booking marked as served', 'success');
+                },
+
+                markNoShow(bookingId) {
+                    Alpine.store('acqux').updateBookingStatus(bookingId, 'no-show');
+                    this.updateBookings();
+                    this.updateStats();
+                    showToast('Booking marked as no-show', 'success');
+                },
+
+                getSlot(slotId) {
+                    return Alpine.store('acqux').data.slots.find(s => s.id === slotId);
+                },
+
+                getServiceName(serviceId) {
+                    const service = Alpine.store('acqux').data.services.find(s => s.id === serviceId);
+                    return service ? service.name : 'Unknown Service';
+                },
+
+                getServiceDetails(serviceId) {
+                    const service = Alpine.store('acqux').data.services.find(s => s.id === serviceId);
+                    return service ? `${formatCurrency(service.price)} - ${service.duration} min` : '';
+                },
+
+                getStatusColor(status) {
+                    const colors = {
+                        confirmed: 'bg-yellow-400',
+                        served: 'bg-green-400',
+                        'no-show': 'bg-red-400',
+                        cancelled: 'bg-gray-400'
+                    };
+                    return colors[status] || 'bg-gray-400';
+                },
+
+                getStatusBadge(status) {
+                    const badges = {
+                        confirmed: 'bg-yellow-100 text-yellow-800',
+                        served: 'bg-green-100 text-green-800',
+                        'no-show': 'bg-red-100 text-red-800',
+                        cancelled: 'bg-gray-100 text-gray-800'
+                    };
+                    return badges[status] || 'bg-gray-100 text-gray-800';
+                }
+            }
+        }
+    </script>
+</body>
+</html>

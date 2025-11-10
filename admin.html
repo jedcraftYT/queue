@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AcquX Queue™ v3.1 - Admin Dashboard</title>
+    <meta name="theme-color" content="#3b82f6">
+    <link rel="stylesheet" href="css/tailwind.css">
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="js/main.js"></script>
+    <script src="js/charts.js"></script>
+    <script src="js/hooks.js"></script>
+    <script src="assets/qr.js"></script>
+</head>
+<body class="bg-gray-50" x-data="adminDashboard" x-init="init()">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-sm border-b">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <img src="assets/logo.svg" alt="Logo" class="w-8 h-8 mr-3">
+                    <h1 class="text-xl font-semibold" x-text="Alpine.store('acqux').data.business.name || 'AcquX Queue™'"></h1>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="profile.html" class="text-gray-600 hover:text-gray-900">Profile</a>
+                    <button @click="exportData" class="text-gray-600 hover:text-gray-900">Export</button>
+                    <button @click="importData" class="text-gray-600 hover:text-gray-900">Import</button>
+                    <a href="index.html" class="text-blue-600 hover:text-blue-800">Logout</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Quick Stats -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white rounded-2xl p-6 shadow-lg">
+                <div class="flex items-center">
+                    <div class="p-3 rounded-full bg-blue-100">
+                        <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                        </svg>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-sm font-medium text-gray-600">Total Bookings</p>
+                        <p class="text-2xl font-bold" x-text="analytics.totalBookings"></p>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl p-6 shadow-lg">
+                <div class="flex items-center">
+                    <div class="p-3 rounded-full bg-green-100">
+                        <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-sm font-medium text-gray-600">Confirmed</p>
+                        <p class="text-2xl font-bold" x-text="analytics.confirmedBookings"></p>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl p-6 shadow-lg">
+                <div class="flex items-center">
+                    <div class="p-3 rounded-full bg-yellow-100">
+                        <svg class="w-6 h-6 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-sm font-medium text-gray-600">Today's Bookings</p>
+                        <p class="text-2xl font-bold" x-text="analytics.todayBookings"></p>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl p-6 shadow-lg">
+                <div class="flex items-center">
+                    <div class="p-3 rounded-full bg-purple-100">
+                        <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path>
+                        </svg>
+                    </div>
+                    <div class="ml-4">
+                        <p class="text-sm font-medium text-gray-600">Busiest Hour</p>
+                        <p class="text-2xl font-bold" x-text="analytics.busiestHour"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Left Column - Management -->
+            <div class="lg:col-span-2 space-y-8">
+                <!-- Services Management -->
+                <div class="bg-white rounded-2xl shadow-lg p-6 card-glow">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-xl font-semibold">Services</h2>
+                        <button @click="showAddServiceModal" class="btn-primary">Add Service</button>
+                    </div>
+                    <div class="space-y-4">
+                        <template x-for="service in currentBusiness.services" :key="service.id">
+                            <div class="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50 transition-colors">
+                                <div class="flex items-center space-x-4">
+                                    <div class="w-4 h-4 rounded-full" :style="`background-color: ${service.color}`"></div>
+                                    <div>
+                                        <h3 class="font-medium" x-text="service.name"></h3>
+                                        <p class="text-sm text-gray-600" x-text="`${formatCurrency(service.price)} - ${service.duration} min`"></p>
+                                    </div>
+                                </div>
+                                <div class="flex space-x-2">
+                                    <button @click="editService(service)" class="text-blue-600 hover:text-blue-800 transition-colors">Edit</button>
+                                    <button @click="deleteService(service.id)" class="text-red-600 hover:text-red-800 transition-colors">Delete</button>
+                                </div>
+                            </div>
+                        </template>
+                        <div x-show="currentBusiness.services.length === 0" class="text-center py-8 text-gray-500">
+                            No services added yet. Click "Add Service" to get started.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Staff Management -->
+                <div class="bg-white rounded-2xl shadow-lg p-6 card-glow">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-xl font-semibold">Staff</h2>
+                        <button @click="showAddStaffModal" class="btn-primary">Add Staff</button>
+                    </div>
+                    <div class="space-y-4">
+                        <template x-for="staff in currentBusiness.staff" :key="staff.id">
+                            <div class="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50 transition-colors">
+                                <div>
+                                    <h3 class="font-medium" x-text="staff.name"></h3>
+                                    <p class="text-sm text-gray-600" x-text="`Services: ${staff.services.length}`"></p>
+                                </div>
+                                <div class="flex space-x-2">
+                                    <button @click="editStaff(staff)" class="text-blue-600 hover:text-blue-800 transition-colors">Edit</button>
+                                    <button @click="deleteStaff(staff.id)" class="text-red-600 hover:text-red-800 transition-colors">Delete</button>
+                                </div>
+                            </div>
+                        </template>
+                        <div x-show="currentBusiness.staff.length === 0" class="text-center py-8 text-gray-500">
+                            No staff added yet. Click "Add Staff" to get started.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Slots Management -->
+                <div class="bg-white rounded-2xl shadow-lg p-6 card-glow">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-xl font-semibold">Time Slots</h2>
+                        <button @click="showAddSlotModal" class="btn-primary">Add Slots</button>
+                    </div>
+                    <div class="space-y-4">
+                        <template x-for="slot in currentBusiness.slots.slice(0, 10)" :key="slot.id">
+                            <div class="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50 transition-colors">
+                                <div>
+                                    <h3 class="font-medium" x-text="formatDate(slot.day)"></h3>
+                                    <p class="text-sm text-gray-600" x-text="`${formatTime(slot.start)} - ${formatTime(slot.end)}`"></p>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <span :class="slot.available ? 'text-green-600' : 'text-red-600'" x-text="slot.available ? 'Available' : 'Booked'"></span>
+                                    <button @click="deleteSlot(slot.id)" class="text-red-600 hover:text-red-800 transition-colors">Delete</button>
+                                </div>
+                            </div>
+                        </template>
+                        <div x-show="currentBusiness.slots.length === 0" class="text-center py-8 text-gray-500">
+                            No time slots configured. Click "Add Slots" to set availability.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Bookings -->
+                <div class="bg-white rounded-2xl shadow-lg p-6 card-glow">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-xl font-semibold">Recent Bookings</h2>
+                        <a href="#bookings" class="text-blue-600 hover:text-blue-800 transition-colors">View All</a>
+                    </div>
+                    <div class="space-y-4">
+                        <template x-for="booking in currentBusiness.bookings.slice(-5).reverse()" :key="booking.id">
+                            <div class="flex items-center justify-between p-4 border rounded-lg hover:bg-gray-50 transition-colors">
+                                <div>
+                                    <h3 class="font-medium" x-text="booking.customerName"></h3>
+                                    <p class="text-sm text-gray-600" x-text="`${getServiceName(booking.serviceId)} with ${getStaffName(booking.staffId)}`"></p>
+                                    <p class="text-sm text-gray-500" x-text="formatDate(getSlot(booking.slotId)?.day)"></p>
+                                </div>
+                                <div class="text-right">
+                                    <span :class="getStatusColor(booking.status)" class="px-2 py-1 rounded text-xs font-medium" x-text="booking.status"></span>
+                                    <div class="flex space-x-2 mt-2">
+                                        <button x-show="booking.status === 'confirmed'" @click="markServed(booking.id)" class="text-green-600 hover:text-green-800 text-sm transition-colors">Mark Served</button>
+                                        <button x-show="booking.status === 'confirmed'" @click="markNoShow(booking.id)" class="text-red-600 hover:text-red-800 text-sm transition-colors">No Show</button>
+                                        <button @click="cancelBooking(booking.id)" class="text-gray-600 hover:text-gray-800 text-sm transition-colors">Cancel</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </template>
+                        <div x-show="currentBusiness.bookings.length === 0" class="text-center py-8 text-gray-500">
+                            No bookings yet.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column - Analytics & Tools -->
+            <div class="space-y-8">
+                <!-- Analytics Charts -->
+                <div class="bg-white rounded-2xl shadow-lg p-6">
+                    <h2 class="text-xl font-semibold mb-6">Analytics</h2>
+                    <div class="space-y-6">
+                        <div>
+                            <h3 class="text-sm font-medium text-gray-700 mb-2">Bookings (Last 7 Days)</h3>
+                            <canvas id="bookingsChart" width="300" height="200"></canvas>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-medium text-gray-700 mb-2">Services Popularity</h3>
+                            <canvas id="servicesChart" width="300" height="200"></canvas>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-medium text-gray-700 mb-2">Staff Performance</h3>
+                            <canvas id="staffChart" width="300" height="200"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- QR Code Generator -->
+                <div class="bg-white rounded-2xl shadow-lg p-6">
+                    <h2 class="text-xl font-semibold mb-6">Share Booking Link</h2>
+                    <div class="text-center">
+                        <img :src="qrCodeUrl" alt="QR Code" class="mx-auto mb-4" x-show="qrCodeUrl">
+                        <button @click="generateQR" class="btn-primary">Generate QR Code</button>
+                        <p class="text-sm text-gray-600 mt-2">Customers can scan to book appointments</p>
+                    </div>
+                </div>
+
+                <!-- Waitlist -->
+                <div class="bg-white rounded-2xl shadow-lg p-6">
+                    <h2 class="text-xl font-semibold mb-6">Waitlist</h2>
+                    <div class="space-y-4">
+                        <template x-for="entry in Alpine.store('acqux').data.waitlist" :key="entry.id">
+                            <div class="p-4 border rounded-lg">
+                                <h3 class="font-medium" x-text="entry.customerName"></h3>
+                                <p class="text-sm text-gray-600" x-text="entry.customerEmail"></p>
+                                <p class="text-sm text-gray-500" x-text="getServiceName(entry.serviceId)"></p>
+                            </div>
+                        </template>
+                        <div x-show="Alpine.store('acqux').data.waitlist.length === 0" class="text-center py-4 text-gray-500">
+                            No one on the waitlist.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals will be inserted here by JavaScript -->
+
+    <script>
+        function adminDashboard() {
+            return {
+                analytics: {},
+                qrCodeUrl: null,
+                currentBusiness: null,
+
+                init() {
+                    // Check authentication
+                    if (!Alpine.store('acqux').checkSession() || !Alpine.store('acqux').isOwner()) {
+                        window.location.href = 'login.html';
+                        return;
+                    }
+
+                    this.currentBusiness = Alpine.store('acqux').getCurrentBusiness();
+                    if (!this.currentBusiness) {
+                        // Redirect to business selection or creation
+                        window.location.href = 'index.html';
+                        return;
+                    }
+
+                    this.analytics = Alpine.store('acqux').getAnalytics();
+                },
+
+                // Service management
+                showAddServiceModal() {
+                    showModal(`
+                        <h3 class="text-lg font-semibold mb-4">Add New Service</h3>
+                        <form @submit.prevent="addService" class="space-y-4">
+                            <div>
+                                <label class="form-label">Service Name</label>
+                                <input type="text" x-model="newService.name" placeholder="e.g., Haircut" class="form-input w-full" required>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="form-label">Price ($)</label>
+                                    <input type="number" x-model="newService.price" placeholder="0.00" class="form-input w-full" step="0.01" min="0" required>
+                                </div>
+                                <div>
+                                    <label class="form-label">Duration (min)</label>
+                                    <input type="number" x-model="newService.duration" placeholder="30" class="form-input w-full" min="1" required>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="form-label">Color</label>
+                                <input type="color" x-model="newService.color" class="form-input w-full" value="#3b82f6">
+                            </div>
+                            <button type="submit" class="btn-primary w-full">Add Service</button>
+                        </form>
+                    `, () => {
+                        if (!this.newService.name || !this.newService.price || !this.newService.duration) {
+                            showToast('Please fill all required fields', 'error');
+                            return;
+                        }
+
+                        const newService = {
+                            id: Alpine.store('acqux').generateId(),
+                            name: this.newService.name.trim(),
+                            price: parseFloat(this.newService.price),
+                            duration: parseInt(this.newService.duration),
+                            color: this.newService.color || '#3b82f6'
+                        };
+
+                        this.currentBusiness.services.push(newService);
+                        Alpine.store('acqux').save();
+                        this.newService = {};
+                        showToast('Service added successfully', 'success');
+                    });
+
+                    // Initialize new service object
+                    this.newService = { name: '', price: '', duration: '', color: '#3b82f6' };
+                },
+
+                editService(service) {
+                    showModal(`
+                        <h3 class="text-lg font-semibold mb-4">Edit Service</h3>
+                        <form @submit.prevent="updateService" class="space-y-4">
+                            <div>
+                                <label class="form-label">Service Name</label>
+                                <input type="text" x-model="editServiceData.name" class="form-input w-full" required>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="form-label">Price ($)</label>
+                                    <input type="number" x-model="editServiceData.price" class="form-input w-full" step="0.01" min="0" required>
+                                </div>
+                                <div>
+                                    <label class="form-label">Duration (min)</label>
+                                    <input type="number" x-model="editServiceData.duration" class="form-input w-full" min="1" required>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="form-label">Color</label>
+                                <input type="color" x-model="editServiceData.color" class="form-input w-full">
+                            </div>
+                            <button type="submit" class="btn-primary w-full">Update Service</button>
+                        </form>
+                    `, () => {
+                        const index = this.currentBusiness.services.findIndex(s => s.id === service.id);
+                        if (index !== -1) {
+                            this.currentBusiness.services[index] = { ...this.editServiceData, id: service.id };
+                            Alpine.store('acqux').save();
+                            showToast('Service updated successfully', 'success');
+                        }
+                    });
+
+                    this.editServiceData = { ...service };
+                },
+
+                deleteService(serviceId) {
+                    if (confirm('Are you sure you want to delete this service? This action cannot be undone.')) {
+                        this.currentBusiness.services = this.currentBusiness.services.filter(s => s.id !== serviceId);
+                        Alpine.store('acqux').save();
+                        showToast('Service deleted successfully', 'success');
+                    }
+                },
+
+                // Staff management
+                showAddStaffModal() {
+                    showModal(`
+                        <h3 class="text-lg font-semibold mb-4">Add New Staff Member</h3>
+                        <form @submit.prevent="addStaff" class="space-y-4">
+                            <div>
+                                <label class="form-label">Full Name</label>
+                                <input type="text" x-model="newStaff.name" placeholder="Staff member's name" class="form-input w-full" required>
+                            </div>
+                            <div>
+                                <label class="form-label">Email</label>
+                                <input type="email" x-model="newStaff.email" placeholder="staff@email.com" class="form-input w-full" required>
+                            </div>
+                            <div>
+                                <label class="form-label">Services (Select multiple)</label>
+                                <div class="max-h-32 overflow-y-auto border rounded-lg p-2">
+                                    <template x-for="service in currentBusiness.services" :key="service.id">
+                                        <label class="flex items-center space-x-2 py-1">
+                                            <input type="checkbox" :value="service.id" x-model="newStaff.services" class="rounded">
+                                            <span class="text-sm" x-text="service.name"></span>
+                                        </label>
+                                    </template>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn-primary w-full">Add Staff Member</button>
+                        </form>
+                    `, () => {
+                        if (!this.newStaff.name || !this.newStaff.email) {
+                            showToast('Please fill all required fields', 'error');
+                            return;
+                        }
+
+                        const newStaff = {
+                            id: Alpine.store('acqux').generateId(),
+                            name: this.newStaff.name.trim(),
+                            email: this.newStaff.email.trim(),
+                            services: this.newStaff.services || []
+                        };
+
+                        this.currentBusiness.staff.push(newStaff);
+                        Alpine.store('acqux').save();
+                        this.newStaff = {};
+                        showToast('Staff member added successfully', 'success');
+                    });
+
+                    this.newStaff = { name: '', email: '', services: [] };
+                },
+
+                editStaff(staff) {
+                    showModal(`
+                        <h3 class="text-lg font-semibold mb-4">Edit Staff Member</h3>
+                        <form @submit.prevent="updateStaff" class="space-y-4">
+                            <div>
+                                <label class="form-label">Full Name</label>
+                                <input type="text" x-model="editStaffData.name" class="form-input w-full" required>
+                            </div>
+                            <div>
+                                <label class="form-label">Email</label>
+                                <input type="email" x-model="editStaffData.email" class="form-input w-full" required>
+                            </div>
+                            <div>
+                                <label class="form-label">Services</label>
+                                <div class="max-h-32 overflow-y-auto border rounded-lg p-2">
+                                    <template x-for="service in currentBusiness.services" :key="service.id">
+                                        <label class="flex items-center space-x-2 py-1">
+                                            <input type="checkbox" :value="service.id" x-model="editStaffData.services" class="rounded">
+                                            <span class="text-sm" x-text="service.name"></span>
+                                        </label>
+                                    </template>
+                                </div>
+                            </div>
+                            <button type="submit" class="btn-primary w-full">Update Staff Member</button>
+                        </form>
+                    `, () => {
+                        const index = this.currentBusiness.staff.findIndex(s => s.id === staff.id);
+                        if (index !== -1) {
+                            this.currentBusiness.staff[index] = { ...this.editStaffData, id: staff.id };
+                            Alpine.store('acqux').save();
+                            showToast('Staff member updated successfully', 'success');
+                        }
+                    });
+
+                    this.editStaffData = { ...staff, services: [...staff.services] };
+                },
+
+                deleteStaff(staffId) {
+                    if (confirm('Are you sure you want to delete this staff member? This action cannot be undone.')) {
+                        this.currentBusiness.staff = this.currentBusiness.staff.filter(s => s.id !== staffId);
+                        Alpine.store('acqux').save();
+                        showToast('Staff member deleted successfully', 'success');
+                    }
+                },
+
+                // Slot management
+                showAddSlotModal() {
+                    showModal(`
+                        <h3 class="text-lg font-semibold mb-4">Add Time Slots</h3>
+                        <form @submit.prevent="addSlots" class="space-y-4">
+                            <div>
+                                <label class="form-label">Date</label>
+                                <input type="date" x-model="newSlot.date" class="form-input w-full" :min="new Date().toISOString().split('T')[0]" required>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="form-label">Start Time</label>
+                                    <input type="time" x-model="newSlot.startTime" class="form-input w-full" required>
+                                </div>
+                                <div>
+                                    <label class="form-label">End Time</label>
+                                    <input type="time" x-model="newSlot.endTime" class="form-input w-full" required>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="form-label">Slot Duration (minutes)</label>
+                                <select x-model="newSlot.duration" class="form-input w-full">
+                                    <option value="30">30 minutes</option>
+                                    <option value="60">1 hour</option>
+                                    <option value="90">1.5 hours</option>
+                                    <option value="120">2 hours</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn-primary w-full">Add Time Slots</button>
+                        </form>
+                    `, () => {
+                        const startTime = new Date(`1970-01-01T${this.newSlot.startTime}`);
+                        const endTime = new Date(`1970-01-01T${this.newSlot.endTime}`);
+                        const duration = parseInt(this.newSlot.duration);
+
+                        if (endTime <= startTime) {
+                            showToast('End time must be after start time', 'error');
+                            return;
+                        }
+
+                        const slots = [];
+                        let currentTime = new Date(startTime);
+
+                        while (currentTime < endTime) {
+                            const slotEnd = new Date(currentTime.getTime() + duration * 60000);
+                            if (slotEnd <= endTime) {
+                                slots.push({
+                                    id: Alpine.store('acqux').generateId(),
+                                    day: this.newSlot.date,
+                                    start: currentTime.toTimeString().slice(0, 5),
+                                    end: slotEnd.toTimeString().slice(0, 5),
+                                    available: true
+                                });
+                            }
+                            currentTime = slotEnd;
+                        }
+
+                        this.currentBusiness.slots.push(...slots);
+                        Alpine.store('acqux').save();
+                        this.newSlot = {};
+                        showToast(`${slots.length} time slots added successfully`, 'success');
+                    });
+
+                    this.newSlot = { date: '', startTime: '09:00', endTime: '17:00', duration: '30' };
+                },
+
+                deleteSlot(slotId) {
+                    if (confirm('Are you sure you want to delete this time slot?')) {
+                        this.currentBusiness.slots = this.currentBusiness.slots.filter(s => s.id !== slotId);
+                        Alpine.store('acqux').save();
+                        showToast('Time slot deleted successfully', 'success');
+                    }
+                },
+
+                exportData() {
+                    Alpine.store('acqux').exportData();
+                },
+
+                importData() {
+                    const input = document.createElement('input');
+                    input.type = 'file';
+                    input.accept = '.json';
+                    input.onchange = (e) => {
+                        Alpine.store('acqux').importData(e.target.files[0]);
+                    };
+                    input.click();
+                },
+
+                generateQR() {
+                    this.qrCodeUrl = QRCode.forBusiness();
+                },
+
+                getServiceName(serviceId) {
+                    const service = Alpine.store('acqux').data.services.find(s => s.id === serviceId);
+                    return service ? service.name : 'Unknown Service';
+                },
+
+                getStaffName(staffId) {
+                    const staff = Alpine.store('acqux').data.staff.find(s => s.id === staffId);
+                    return staff ? staff.name : 'Unknown Staff';
+                },
+
+                getSlot(slotId) {
+                    return Alpine.store('acqux').data.slots.find(s => s.id === slotId);
+                },
+
+                getStatusColor(status) {
+                    const colors = {
+                        confirmed: 'bg-green-100 text-green-800',
+                        cancelled: 'bg-red-100 text-red-800',
+                        served: 'bg-blue-100 text-blue-800',
+                        'no-show': 'bg-yellow-100 text-yellow-800'
+                    };
+                    return colors[status] || 'bg-gray-100 text-gray-800';
+                },
+
+                markServed(bookingId) {
+                    Alpine.store('acqux').updateBookingStatus(bookingId, 'served');
+                    showToast('Booking marked as served', 'success');
+                },
+
+                markNoShow(bookingId) {
+                    Alpine.store('acqux').updateBookingStatus(bookingId, 'no-show');
+                    showToast('Booking marked as no-show', 'success');
+                },
+
+                cancelBooking(bookingId) {
+                    Alpine.store('acqux').cancelBooking(bookingId);
+                    showToast('Booking cancelled', 'success');
+                }
+            }
+        }
+    </script>
+</body>
+</html>

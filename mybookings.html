@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AcquX Queue™ v3.1 - My Bookings</title>
+    <meta name="theme-color" content="#3b82f6">
+    <link rel="stylesheet" href="css/tailwind.css">
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="js/main.js"></script>
+    <script src="js/hooks.js"></script>
+</head>
+<body class="bg-gray-50 min-h-screen" x-data="myBookings" x-init="init()">
+    <!-- Header -->
+    <header class="bg-white shadow-sm">
+        <div class="max-w-4xl mx-auto px-4 py-6">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <img src="assets/logo.svg" alt="Logo" class="w-10 h-10">
+                    <div>
+                        <h1 class="text-2xl font-bold" x-text="Alpine.store('acqux').data.business.name || 'AcquX Queue™'"></h1>
+                        <p class="text-gray-600">My Bookings</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span class="text-sm text-gray-600">Email:</span>
+                    <span class="font-medium" x-text="customerEmail || 'Not logged in'"></span>
+                    <a href="index.html" class="text-blue-600 hover:text-blue-800">Logout</a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="max-w-4xl mx-auto px-4 py-8">
+        <!-- Email Input (if not logged in) -->
+        <div x-show="!customerEmail" class="bg-white rounded-2xl shadow-lg p-8 mb-8">
+            <h2 class="text-xl font-semibold mb-6 text-center">View Your Bookings</h2>
+            <form @submit.prevent="loginWithEmail" class="max-w-md mx-auto">
+                <div class="mb-4">
+                    <label class="form-label">Email Address</label>
+                    <input
+                        type="email"
+                        x-model="emailInput"
+                        required
+                        class="form-input w-full"
+                        placeholder="Enter the email used for booking"
+                    >
+                </div>
+                <button type="submit" class="btn-primary w-full">
+                    View My Bookings
+                </button>
+            </form>
+            <div class="text-center mt-6">
+                <a href="book.html" class="text-blue-600 hover:text-blue-800">← Book New Appointment</a>
+            </div>
+        </div>
+
+        <!-- Bookings Dashboard -->
+        <div x-show="customerEmail" class="space-y-8">
+            <!-- Quick Actions -->
+            <div class="bg-white rounded-2xl shadow-lg p-6">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center space-y-4 sm:space-y-0">
+                    <div>
+                        <h2 class="text-xl font-semibold">Your Appointments</h2>
+                        <p class="text-gray-600" x-text="`Showing ${myBookings.length} booking${myBookings.length !== 1 ? 's' : ''}`"></p>
+                    </div>
+                    <a href="book.html" class="btn-primary">
+                        Book New Appointment
+                    </a>
+                </div>
+            </div>
+
+            <!-- Upcoming Bookings -->
+            <div x-show="upcomingBookings.length > 0" class="bg-white rounded-2xl shadow-lg p-6">
+                <h3 class="text-lg font-semibold mb-6 text-green-600">📅 Upcoming Appointments</h3>
+                <div class="space-y-4">
+                    <template x-for="booking in upcomingBookings" :key="booking.id">
+                        <div class="flex items-center justify-between p-6 border rounded-lg bg-green-50 border-green-200">
+                            <div class="flex items-center space-x-4">
+                                <div class="w-4 h-4 bg-green-500 rounded-full"></div>
+                                <div>
+                                    <h4 class="font-medium" x-text="getServiceName(booking.serviceId)"></h4>
+                                    <p class="text-sm text-gray-600" x-text="getStaffName(booking.staffId)"></p>
+                                    <p class="text-sm text-gray-500" x-text="`${formatDate(getSlot(booking.slotId)?.day)} at ${formatTime(getSlot(booking.slotId)?.start)}`"></p>
+                                    <p class="text-sm text-gray-500" x-text="`Booked on ${formatDate(booking.createdAt)}`"></p>
+                                </div>
+                            </div>
+                            <div class="flex items-center space-x-4">
+                                <span class="px-3 py-1 bg-green-100 text-green-800 rounded-full text-sm font-medium">
+                                    Confirmed
+                                </span>
+                                <div class="flex space-x-2">
+                                    <button @click="printBooking(booking.id)" class="text-blue-600 hover:text-blue-800 text-sm">
+                                        Print
+                                    </button>
+                                    <button @click="cancelBooking(booking.id)" class="text-red-600 hover:text-red-800 text-sm">
+                                        Cancel
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+
+            <!-- Past Bookings -->
+            <div x-show="pastBookings.length > 0" class="bg-white rounded-2xl shadow-lg p-6">
+                <h3 class="text-lg font-semibold mb-6 text-gray-600">📚 Past Appointments</h3>
+                <div class="space-y-4">
+                    <template x-for="booking in pastBookings" :key="booking.id">
+                        <div class="flex items-center justify-between p-6 border rounded-lg">
+                            <div class="flex items-center space-x-4">
+                                <div :class="getStatusColor(booking.status)" class="w-4 h-4 rounded-full"></div>
+                                <div>
+                                    <h4 class="font-medium" x-text="getServiceName(booking.serviceId)"></h4>
+                                    <p class="text-sm text-gray-600" x-text="getStaffName(booking.staffId)"></p>
+                                    <p class="text-sm text-gray-500" x-text="`${formatDate(getSlot(booking.slotId)?.day)} at ${formatTime(getSlot(booking.slotId)?.start)}`"></p>
+                                    <p class="text-sm text-gray-500" x-text="`Booked on ${formatDate(booking.createdAt)}`"></p>
+                                </div>
+                            </div>
+                            <div class="flex items-center space-x-4">
+                                <span :class="getStatusBadge(booking.status)" class="px-3 py-1 rounded-full text-sm font-medium" x-text="booking.status"></span>
+                                <div class="flex space-x-2">
+                                    <button x-show="booking.status === 'served'" @click="printBooking(booking.id)" class="text-blue-600 hover:text-blue-800 text-sm">
+                                        Print Receipt
+                                    </button>
+                                    <button x-show="booking.status === 'confirmed'" @click="rescheduleBooking(booking)" class="text-orange-600 hover:text-orange-800 text-sm">
+                                        Reschedule
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+
+            <!-- Cancelled Bookings -->
+            <div x-show="cancelledBookings.length > 0" class="bg-white rounded-2xl shadow-lg p-6">
+                <h3 class="text-lg font-semibold mb-6 text-red-600">❌ Cancelled Appointments</h3>
+                <div class="space-y-4">
+                    <template x-for="booking in cancelledBookings" :key="booking.id">
+                        <div class="flex items-center justify-between p-6 border rounded-lg bg-red-50 border-red-200">
+                            <div class="flex items-center space-x-4">
+                                <div class="w-4 h-4 bg-red-500 rounded-full"></div>
+                                <div>
+                                    <h4 class="font-medium" x-text="getServiceName(booking.serviceId)"></h4>
+                                    <p class="text-sm text-gray-600" x-text="getStaffName(booking.staffId)"></p>
+                                    <p class="text-sm text-gray-500" x-text="`${formatDate(getSlot(booking.slotId)?.day)} at ${formatTime(getSlot(booking.slotId)?.start)}`"></p>
+                                    <p class="text-sm text-gray-500" x-text="`Cancelled on ${formatDate(booking.createdAt)}`"></p>
+                                </div>
+                            </div>
+                            <div class="flex items-center space-x-4">
+                                <span class="px-3 py-1 bg-red-100 text-red-800 rounded-full text-sm font-medium">
+                                    Cancelled
+                                </span>
+                                <button @click="rebookService(booking.serviceId)" class="text-blue-600 hover:text-blue-800 text-sm">
+                                    Book Again
+                                </button>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+            </div>
+
+            <!-- No Bookings Message -->
+            <div x-show="myBookings.length === 0" class="bg-white rounded-2xl shadow-lg p-8 text-center">
+                <div class="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                    </svg>
+                </div>
+                <h3 class="text-xl font-semibold text-gray-600 mb-2">No Bookings Found</h3>
+                <p class="text-gray-500 mb-6">
+                    You haven't made any bookings yet, or they may be under a different email address.
+                </p>
+                <div class="space-y-3">
+                    <a href="book.html" class="btn-primary block">Book Your First Appointment</a>
+                    <button @click="customerEmail = null; emailInput = ''" class="text-blue-600 hover:text-blue-800">
+                        Try Different Email
+                    </button>
+                </div>
+            </div>
+
+            <!-- Booking Tips -->
+            <div x-show="myBookings.length > 0" class="bg-blue-50 rounded-2xl p-6">
+                <h3 class="text-lg font-semibold text-blue-900 mb-4">💡 Booking Tips</h3>
+                <ul class="space-y-2 text-sm text-blue-800">
+                    <li>• Arrive 10 minutes early for your appointment</li>
+                    <li>• Bring any relevant documents or photos</li>
+                    <li>• You can cancel or reschedule up to 24 hours in advance</li>
+                    <li>• Late cancellations may incur a fee</li>
+                    <li>• Check your email for booking confirmations and reminders</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cancellation Modal -->
+    <div x-show="showCancelModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" x-transition>
+        <div class="bg-white rounded-2xl p-6 max-w-md w-full mx-4">
+            <h3 class="text-lg font-semibold mb-4">Cancel Booking</h3>
+            <p class="text-gray-600 mb-6">
+                Are you sure you want to cancel this booking? This action cannot be undone.
+            </p>
+            <div class="flex space-x-4">
+                <button @click="showCancelModal = false" class="btn-secondary flex-1">
+                    Keep Booking
+                </button>
+                <button @click="confirmCancel" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg flex-1">
+                    Cancel Booking
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function myBookings() {
+            return {
+                customerEmail: null,
+                emailInput: '',
+                myBookings: [],
+                upcomingBookings: [],
+                pastBookings: [],
+                cancelledBookings: [],
+                showCancelModal: false,
+                bookingToCancel: null,
+                currentBusiness: null,
+
+                init() {
+                    // Check authentication
+                    if (Alpine.store('acqux').checkSession() && Alpine.store('acqux').isCustomer()) {
+                        this.customerEmail = Alpine.store('acqux').currentUser.email;
+                        this.currentBusiness = Alpine.store('acqux').getCurrentBusiness();
+                        if (this.currentBusiness) {
+                            this.loadBookings();
+                        }
+                    } else {
+                        // Check if email is stored for guest access
+                        const storedEmail = localStorage.getItem('acqux_customer_email');
+                        if (storedEmail) {
+                            this.loginWithEmailData(storedEmail);
+                        }
+                    }
+                },
+
+                loginWithEmail() {
+                    this.loginWithEmailData(this.emailInput);
+                },
+
+                loginWithEmailData(email) {
+                    this.customerEmail = email;
+                    Alpine.store('acqux').user = email;
+                    localStorage.setItem('acqux_customer_email', email);
+
+                    // Find business that has bookings for this email
+                    const business = Alpine.store('acqux').data.businesses.find(b =>
+                        b.bookings.some(booking => booking.customerEmail === email)
+                    );
+
+                    if (business) {
+                        Alpine.store('acqux').setCurrentBusiness(business.id);
+                        this.currentBusiness = business;
+                        this.loadBookings();
+                    } else {
+                        showToast('No bookings found for this email address', 'error');
+                    }
+                },
+
+                loadBookings() {
+                    this.myBookings = Alpine.store('acqux').getMyBookings();
+                    const now = new Date();
+
+                    this.upcomingBookings = this.myBookings.filter(booking => {
+                        if (booking.status !== 'confirmed') return false;
+                        const slot = this.getSlot(booking.slotId);
+                        if (!slot) return false;
+                        const bookingDateTime = new Date(`${slot.day}T${slot.start}`);
+                        return bookingDateTime > now;
+                    }).sort((a, b) => {
+                        const slotA = this.getSlot(a.slotId);
+                        const slotB = this.getSlot(b.slotId);
+                        return new Date(`${slotA.day}T${slotA.start}`) - new Date(`${slotB.day}T${slotB.start}`);
+                    });
+
+                    this.pastBookings = this.myBookings.filter(booking => {
+                        if (booking.status === 'cancelled') return false;
+                        const slot = this.getSlot(booking.slotId);
+                        if (!slot) return false;
+                        const bookingDateTime = new Date(`${slot.day}T${slot.start}`);
+                        return bookingDateTime <= now;
+                    }).sort((a, b) => {
+                        const slotA = this.getSlot(a.slotId);
+                        const slotB = this.getSlot(b.slotId);
+                        return new Date(`${slotB.day}T${slotB.start}`) - new Date(`${slotA.day}T${slotA.start}`);
+                    });
+
+                    this.cancelledBookings = this.myBookings.filter(booking => booking.status === 'cancelled')
+                        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+                },
+
+                cancelBooking(bookingId) {
+                    this.bookingToCancel = bookingId;
+                    this.showCancelModal = true;
+                },
+
+                confirmCancel() {
+                    Alpine.store('acqux').cancelBooking(this.bookingToCancel);
+                    this.showCancelModal = false;
+                    this.loadBookings();
+                    showToast('Booking cancelled successfully', 'success');
+                },
+
+                rescheduleBooking(booking) {
+                    // Store booking info for rescheduling and redirect to booking page
+                    sessionStorage.setItem('reschedule_booking', JSON.stringify(booking));
+                    window.location.href = 'book.html?reschedule=' + booking.id;
+                },
+
+                rebookService(serviceId) {
+                    // Redirect to booking page with pre-selected service
+                    window.location.href = 'book.html?service=' + serviceId;
+                },
+
+                printBooking(bookingId) {
+                    printBooking(bookingId);
+                },
+
+                getSlot(slotId) {
+                    return Alpine.store('acqux').data.slots.find(s => s.id === slotId);
+                },
+
+                getServiceName(serviceId) {
+                    const service = Alpine.store('acqux').data.services.find(s => s.id === serviceId);
+                    return service ? service.name : 'Unknown Service';
+                },
+
+                getStaffName(staffId) {
+                    const staff = Alpine.store('acqux').data.staff.find(s => s.id === staffId);
+                    return staff ? staff.name : 'Any Staff';
+                },
+
+                getStatusColor(status) {
+                    const colors = {
+                        confirmed: 'bg-yellow-400',
+                        served: 'bg-green-400',
+                        'no-show': 'bg-red-400',
+                        cancelled: 'bg-gray-400'
+                    };
+                    return colors[status] || 'bg-gray-400';
+                },
+
+                getStatusBadge(status) {
+                    const badges = {
+                        confirmed: 'bg-yellow-100 text-yellow-800',
+                        served: 'bg-green-100 text-green-800',
+                        'no-show': 'bg-red-100 text-red-800',
+                        cancelled: 'bg-red-100 text-red-800'
+                    };
+                    return badges[status] || 'bg-gray-100 text-gray-800';
+                }
+            }
+        }
+    </script>
+</body>
+</html>

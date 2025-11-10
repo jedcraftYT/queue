@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AcquX Queue™ v3.1 - Business Profile</title>
+    <link rel="stylesheet" href="css/tailwind.css">
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="js/main.js"></script>
+    <script src="js/hooks.js"></script>
+</head>
+<body class="bg-gray-50" x-data="businessProfile" x-init="init()">
+
+    <header class="bg-white shadow-sm">
+        <div class="max-w-4xl mx-auto px-4 py-6">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <img src="assets/logo.svg" alt="Logo" class="w-10 h-10">
+                    <div>
+                        <h1 class="text-2xl font-bold">Business Profile</h1>
+                        <p class="text-gray-600">Manage your brand and settings</p>
+                    </div>
+                </div>
+                <a href="admin.html" class="text-blue-600 hover:text-blue-800">← Back to Dashboard</a>
+            </div>
+        </div>
+    </header>
+
+    <div class="max-w-4xl mx-auto px-4 py-8">
+        <div class="bg-white rounded-2xl shadow-lg p-8">
+            <form @submit.prevent="updateProfile" class="space-y-6">
+                <div>
+                    <label class="form-label">Business Name</label>
+                    <input type="text" x-model="profile.name" class="form-input" required>
+                </div>
+                <div>
+                    <label class="form-label">Tagline</label>
+                    <input type="text" x-model="profile.tagline" class="form-input">
+                </div>
+                <div>
+                    <label class="form-label">Brand Color</label>
+                    <input type="color" x-model="profile.color" class="form-input h-12">
+                </div>
+                <div>
+                    <label class="form-label">Logo (URL or Base64)</label>
+                    <input type="text" x-model="profile.logo" class="form-input">
+                </div>
+
+                <button type="submit" class="btn-primary">Save Changes</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function businessProfile() {
+            return {
+                profile: { name: '', tagline: '', color: '#3b82f6', logo: '' },
+                init() {
+                    Alpine.store('acqux').init();
+                    if (!Alpine.store('acqux').isOwner()) {
+                        window.location.href = 'index.html';
+                        return;
+                    }
+                    const business = Alpine.store('acqux').getCurrentBusiness();
+                    if (business) {
+                        this.profile = { ...business };
+                    }
+                },
+                updateProfile() {
+                    Alpine.store('acqux').updateBusiness(this.profile);
+                }
+            }
+        }
+    </script>
+</body>
+</html>

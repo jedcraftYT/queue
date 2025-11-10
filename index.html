@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AcquX Queue™ v3.1 - Role Selector</title>
+    <meta name="theme-color" content="#3b82f6">
+    <link rel="stylesheet" href="css/tailwind.css">
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script src="js/main.js"></script>
+    <script src="js/hooks.js"></script>
+</head>
+<body class="bg-gradient-to-br from-blue-50 via-white to-purple-50 min-h-screen flex items-center justify-center" x-data="roleSelector" x-init="init()">
+    <div class="max-w-md w-full mx-4">
+        <!-- Logo and Header -->
+        <div class="text-center mb-8">
+            <div class="mx-auto w-24 h-24 bg-gradient-primary rounded-3xl flex items-center justify-center shadow-2xl mb-6 float">
+                <img src="assets/logo.svg" alt="AcquX Queue Logo" class="w-12 h-12">
+            </div>
+            <h1 class="text-4xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent mb-2">AcquX Queue™</h1>
+            <p class="text-gray-600 text-lg">v3.1 - Different doors, one world.</p>
+        </div>
+
+        <!-- Business Info (if exists) -->
+        <div x-show="Alpine.store('acqux').data.business.name" class="bg-white rounded-2xl p-6 shadow-lg mb-6 card-hover">
+            <h2 class="text-xl font-semibold mb-2" x-text="Alpine.store('acqux').data.business.name"></h2>
+            <p class="text-gray-600" x-text="Alpine.store('acqux').data.business.tagline"></p>
+        </div>
+
+        <!-- Authentication Section -->
+        <div x-show="!Alpine.store('acqux').currentUser" class="bg-white rounded-2xl shadow-xl p-8 mb-8 card-glow fade-in">
+            <h2 class="text-2xl font-semibold text-center mb-6">Get Started</h2>
+            <div class="space-y-4">
+                <a href="login.html" class="w-full btn-primary block text-center">Sign In</a>
+                <a href="register.html" class="w-full btn-secondary block text-center">Create Account</a>
+            </div>
+        </div>
+
+        <!-- Role Selection (when logged in) -->
+        <div x-show="Alpine.store('acqux').currentUser" class="space-y-6 fade-in">
+            <!-- Welcome Message -->
+            <div class="bg-white rounded-2xl p-6 shadow-lg text-center card-glow">
+                <h2 class="text-xl font-semibold mb-2">Welcome back, <span x-text="Alpine.store('acqux').currentUser.name"></span>!</h2>
+                <p class="text-gray-600" x-text="getRoleDescription()"></p>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="grid grid-cols-1 gap-4">
+                <!-- Owner/Admin Access -->
+                <div x-show="Alpine.store('acqux').isOwner()" class="bg-gradient-to-r from-blue-500 to-blue-600 rounded-2xl p-6 text-white shadow-lg card-hover">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center">
+                            <div class="w-12 h-12 bg-white bg-opacity-20 rounded-xl flex items-center justify-center mr-4">
+                                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-semibold">Business Dashboard</h3>
+                                <p class="text-blue-100 text-sm">Manage your business</p>
+                            </div>
+                        </div>
+                        <button @click="goToAdmin()" class="bg-white bg-opacity-20 hover:bg-opacity-30 rounded-xl p-3 transition-all">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Staff Access -->
+                <div x-show="Alpine.store('acqux').isStaff()" class="bg-gradient-to-r from-green-500 to-green-600 rounded-2xl p-6 text-white shadow-lg card-hover">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center">
+                            <div class="w-12 h-12 bg-white bg-opacity-20 rounded-xl flex items-center justify-center mr-4">
+                                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-semibold">Staff Portal</h3>
+                                <p class="text-green-100 text-sm">View schedule & manage bookings</p>
+                            </div>
+                        </div>
+                        <button @click="goToStaff()" class="bg-white bg-opacity-20 hover:bg-opacity-30 rounded-xl p-3 transition-all">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Customer Access -->
+                <div x-show="Alpine.store('acqux').isCustomer()" class="bg-gradient-to-r from-purple-500 to-purple-600 rounded-2xl p-6 text-white shadow-lg card-hover">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center">
+                            <div class="w-12 h-12 bg-white bg-opacity-20 rounded-xl flex items-center justify-center mr-4">
+                                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-semibold">Book Appointment</h3>
+                                <p class="text-purple-100 text-sm">Schedule your visit</p>
+                            </div>
+                        </div>
+                        <button @click="goToBooking()" class="bg-white bg-opacity-20 hover:bg-opacity-30 rounded-xl p-3 transition-all">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- My Bookings (for customers) -->
+                <div x-show="Alpine.store('acqux').isCustomer()" class="bg-gradient-to-r from-orange-500 to-orange-600 rounded-2xl p-6 text-white shadow-lg card-hover">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center">
+                            <div class="w-12 h-12 bg-white bg-opacity-20 rounded-xl flex items-center justify-center mr-4">
+                                <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <h3 class="text-lg font-semibold">My Bookings</h3>
+                                <p class="text-orange-100 text-sm">View & manage appointments</p>
+                            </div>
+                        </div>
+                        <button @click="goToMyBookings()" class="bg-white bg-opacity-20 hover:bg-opacity-30 rounded-xl p-3 transition-all">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Logout -->
+            <div class="text-center">
+                <button @click="logout()" class="text-gray-600 hover:text-gray-800 underline">
+                    Sign Out
+                </button>
+            </div>
+        </div>
+
+        <!-- Setup Link (if no business data) -->
+        <div x-show="!Alpine.store('acqux').data.business.name" class="text-center mt-8">
+            <a href="signup.html" class="text-blue-600 hover:text-blue-800 underline">
+                First time? Set up your business →
+            </a>
+        </div>
+
+        <!-- Footer -->
+        <div class="text-center mt-8 text-gray-500 text-sm">
+            <p>100% Offline • No servers required</p>
+        </div>
+    </div>
+
+    <!-- Dark Mode Toggle -->
+    <div class="absolute top-4 right-4">
+        <button @click="Alpine.store('acqux').toggleTheme()" class="p-2 rounded-full bg-gray-200 hover:bg-gray-300">
+            <svg x-show="Alpine.store('acqux').data.settings.theme === 'light'" class="w-6 h-6 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+            <svg x-show="Alpine.store('acqux').data.settings.theme === 'dark'" class="w-6 h-6 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+        </button>
+    </div>
+
+    <script>
+        function roleSelector() {
+            return {
+                init() {
+                    // Check if user is already logged in
+                    Alpine.store('acqux').checkSession();
+                },
+
+                getRoleDescription() {
+                    const user = Alpine.store('acqux').currentUser;
+                    if (!user) return '';
+
+                    switch(user.role) {
+                        case 'owner':
+                            return 'Business Owner - Full administrative access';
+                        case 'staff':
+                            return 'Staff Member - Manage your schedule and bookings';
+                        case 'customer':
+                            return 'Customer - Book and manage your appointments';
+                        default:
+                            return '';
+                    }
+                },
+
+                goToAdmin() {
+                    window.location.href = 'admin.html';
+                },
+
+                goToStaff() {
+                    window.location.href = 'staff.html';
+                },
+
+                goToBooking() {
+                    window.location.href = 'book.html';
+                },
+
+                goToMyBookings() {
+                    window.location.href = 'mybookings.html';
+                },
+
+                logout() {
+                    Alpine.store('acqux').logoutUser();
+                    showToast('Logged out successfully', 'info');
+                    // Reload to show login options
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 1000);
+                }
+            }
+        }
+    </script>
+</body>
+</html>
